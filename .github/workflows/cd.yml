@@ -1,0 +1,49 @@
+name: CD
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: cd
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+
+  # debian-server 上のセルフホストランナーで、そのまま docker compose を更新する。
+  # main への push（と手動実行）のときだけ動く。
+  deploy:
+    needs: test
+    runs-on: [self-hosted, quickflick]
+    steps:
+      - uses: actions/checkout@v4
+
+      - run: docker compose -p quickflick up -d --build --remove-orphans
+
+      - name: ヘルスチェック
+        run: |
+          for i in $(seq 1 30); do
+            status=$(docker inspect --format '{{.State.Health.Status}}' quickflick-app)
+            [ "$status" = healthy ] && exit 0
+            sleep 2
+          done
+          docker logs --tail 30 quickflick-app
+          exit 1
+
+      - run: docker image prune -f
