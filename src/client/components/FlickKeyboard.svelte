@@ -1,5 +1,6 @@
 <script lang="ts">
   import { FLICK_KEYS } from '../../shared/flick';
+  import { FlickInput } from '../lib/flick-input.svelte';
 
   interface Props {
     /** 打てない間（相手のメッセージを待っているとき）は、キーを無効にして見た目だけ残す */
@@ -23,38 +24,20 @@
     ['わ', 4, 3], ['、', 4, 4],
   ];
   const DIR_NAMES = ['center', 'left', 'up', 'right', 'down'];
-  /** この距離（px）以上ドラッグしたら、その方向のフリックとみなす */
-  const THRESHOLD = 22;
-
-  let active = $state<{ key: string; dir: number } | null>(null);
-  let origin = { x: 0, y: 0 };
-
-  function directionOf(dx: number, dy: number): number {
-    if (Math.hypot(dx, dy) < THRESHOLD) return 0;
-    return Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : 3) : dy < 0 ? 2 : 4;
-  }
+  const flick = new FlickInput((c) => onchar(c));
+  const active = $derived(flick.active);
 
   function down(e: PointerEvent, key: string) {
     e.preventDefault();
     if (disabled) return;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    origin = { x: e.clientX, y: e.clientY };
-    active = { key, dir: 0 };
-  }
-  function move(e: PointerEvent) {
-    if (active) active.dir = directionOf(e.clientX - origin.x, e.clientY - origin.y);
-  }
-  function up() {
-    if (!active) return;
-    const c = FLICK_KEYS[active.key]![active.dir];
-    active = null;
-    if (c) onchar(c);
+    flick.down(e.pointerId, key, e.clientX, e.clientY);
   }
 
   /** タップで即反応する機能キー（クリック待ちの遅れを避けるため pointerdown で動かす） */
   const tap = (fn: () => void) => (e: PointerEvent) => {
     e.preventDefault();
-    if (!disabled) fn();
+    if (!disabled) flick.press(fn);
   };
 
   // 削除は、押し続けると連続で消える
@@ -63,7 +46,7 @@
   function backDown(e: PointerEvent) {
     e.preventDefault();
     if (disabled) return;
-    onback();
+    flick.press(onback);
     holdTimer = setTimeout(() => (repeatTimer = setInterval(onback, 70)), 400);
   }
   function backUp() {
@@ -88,9 +71,9 @@
       data-key={k}
       style="grid-area: {r} / {c}"
       onpointerdown={(e) => down(e, k)}
-      onpointermove={move}
-      onpointerup={up}
-      onpointercancel={() => (active = null)}
+      onpointermove={(e) => flick.move(e.pointerId, e.clientX, e.clientY)}
+      onpointerup={(e) => flick.up(e.pointerId)}
+      onpointercancel={(e) => flick.cancel(e.pointerId)}
     >
       {k}
       {#if active?.key !== k}
