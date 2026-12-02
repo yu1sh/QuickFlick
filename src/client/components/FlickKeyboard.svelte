@@ -5,16 +5,16 @@
   interface Props {
     /** 打てない間（相手のメッセージを待っているとき）は、キーを無効にして見た目だけ残す */
     disabled?: boolean;
-    canSend?: boolean;
+    canConfirm?: boolean;
     onchar: (c: string) => void;
     onsmall: () => void;
     onback: () => void;
     onclear: () => void;
     onleft: () => void;
     onright: () => void;
-    onsend: () => void;
+    onconfirm: () => void;
   }
-  let { disabled = false, canSend = false, onchar, onsmall, onback, onclear, onleft, onright, onsend }: Props = $props();
+  let { disabled = false, canConfirm = false, onchar, onsmall, onback, onclear, onleft, onright, onconfirm }: Props = $props();
 
   /** [キー, 行, 列]。1列目と5列目は機能キー。 */
   const FLICK_POSITIONS: [string, number, number][] = [
@@ -95,9 +95,7 @@
   <button class="key fn" style="grid-area: 1 / 5" onpointerdown={backDown} onpointerup={backUp} onpointercancel={backUp} onpointerleave={backUp} aria-label="削除">
     <svg viewBox="0 0 24 24" width="24" height="24"><path d="M9 6h11v12H9l-6-6zM12.5 9.5l5 5M17.5 9.5l-5 5" /></svg>
   </button>
-  <button class="key send" style="grid-area: 2 / 5 / 5 / 6" disabled={disabled || !canSend} onpointerdown={tap(onsend)} aria-label="送信">
-    <svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
-  </button>
+  <button class="key confirm" style="grid-area: 2 / 5 / 5 / 6" disabled={disabled || !canConfirm} onpointerdown={tap(onconfirm)} aria-label="確定">確定</button>
 </div>
 
 <style>
@@ -133,10 +131,10 @@
     transition: background-color 140ms var(--ease);
   }
   .key.fn { background: var(--key-fn); font-size: var(--fs-sm); color: var(--sub); }
-  .key.send { background: var(--grad); color: #fff; box-shadow: none; transition: opacity 140ms var(--ease); }
-  .key.send:disabled { opacity: 0.35; }
+  .key.confirm { background: var(--grad); color: #fff; box-shadow: none; transition: opacity 140ms var(--ease); }
+  .key.confirm:disabled { opacity: 0.35; }
   .key.pressed { z-index: 5; }
-  .key:active:not(.send):not(.pressed) { background: var(--line); }
+  .key:active:not(.confirm):not(.pressed) { background: var(--line); }
 
   /* フリックで出る文字のヒント。タップする文字より小さく、薄く */
   .hint { position: absolute; font-size: 10px; font-weight: 500; line-height: 1; color: var(--sub); opacity: 0.8; pointer-events: none; }
