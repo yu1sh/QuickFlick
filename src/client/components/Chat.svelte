@@ -15,6 +15,8 @@
   let list: HTMLDivElement;
   let content: HTMLDivElement;
   let confirmLeave = $state(false);
+  let keyboard: FlickKeyboard | undefined = $state();
+  let field: HTMLDivElement | undefined = $state();
 
   // 入力中の文字列・カーソル位置・確定済みの文字数。OS のキーボードは使わず、アプリ内のフリックキーボードが直接ここを書き換える。
   const composer = new Composer();
@@ -39,6 +41,13 @@
   $effect(() => {
     session.roundSerial;
     composer.clear();
+  });
+
+  // 長文でも、キャレットが入力欄の表示範囲に入るようにする
+  $effect(() => {
+    composer.text;
+    composer.caret;
+    field?.querySelector('.caret')?.scrollIntoView({ block: 'nearest' });
   });
 
   function send() {
@@ -164,7 +173,7 @@
     {/if}
 
     <div class="compose">
-      <div class="field" class:idle={!playing} role="textbox" aria-readonly="true" aria-label="入力中のメッセージ">
+      <div class="field" bind:this={field} class:idle={!playing} role="textbox" aria-readonly="true" aria-label="入力中のメッセージ">
         {#if composer.text}
           {#each [...composer.text] as ch, i (i)}{#if i === composer.caret}<i class="caret"></i>{/if}<span class:pending={i >= composer.confirmed}>{ch}</span>{/each}{#if composer.caret === composer.text.length}<i class="caret"></i>{/if}
         {:else if playing}
@@ -173,14 +182,26 @@
           <span class="wait"><i></i><i></i><i></i></span>
         {/if}
       </div>
-      <button class="send" disabled={!playing || !composer.text} onclick={() => { composer.confirm(); send(); }} aria-label="送信">
+      <button
+        class="send"
+        class:empty={!composer.text}
+        disabled={!playing}
+        onpointerdown={(e) => {
+          e.preventDefault();
+          keyboard?.press(() => {
+            composer.confirm();
+            send();
+          });
+        }}
+        aria-label="送信"
+      >
         <svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
       </button>
     </div>
 
     <FlickKeyboard
+      bind:this={keyboard}
       disabled={!playing}
-      canConfirm={composer.confirmed < composer.text.length}
       onchar={(c) => composer.insert(c)}
       onsmall={() => composer.small()}
       onback={() => composer.backspace()}
@@ -297,7 +318,7 @@
 
   .compose { flex: none; display: flex; align-items: flex-end; gap: 8px; margin: 0 12px 8px; }
   .send { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--grad); color: #fff; transition: opacity 140ms var(--ease); }
-  .send:disabled { opacity: 0.35; }
+  .send.empty, .send:disabled { opacity: 0.35; }
   .field { flex: 1; min-width: 0; min-height: 48px; max-height: 96px; overflow-y: auto; padding: 12px 18px; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); font-size: var(--fs-lg); line-height: 1.4; overflow-wrap: anywhere; -webkit-user-select: none; user-select: none; transition: opacity 240ms var(--ease); }
   .field:not(.idle) { border-color: var(--accent); }
   .field.idle { opacity: 0.5; }

@@ -5,7 +5,6 @@
   interface Props {
     /** 打てない間（相手のメッセージを待っているとき）は、キーを無効にして見た目だけ残す */
     disabled?: boolean;
-    canConfirm?: boolean;
     onchar: (c: string) => void;
     onsmall: () => void;
     onback: () => void;
@@ -14,7 +13,7 @@
     onright: () => void;
     onconfirm: () => void;
   }
-  let { disabled = false, canConfirm = false, onchar, onsmall, onback, onclear, onleft, onright, onconfirm }: Props = $props();
+  let { disabled = false, onchar, onsmall, onback, onclear, onleft, onright, onconfirm }: Props = $props();
 
   /** [キー, 行, 列]。1列目と5列目は機能キー。 */
   const FLICK_POSITIONS: [string, number, number][] = [
@@ -26,6 +25,11 @@
   const DIR_NAMES = ['center', 'left', 'up', 'right', 'down'];
   const flick = new FlickInput((c) => onchar(c));
   const active = $derived(flick.active);
+
+  /** 外のボタン（送信）からも、押し中の文字を先に確定してから動かせるようにする */
+  export function press(fn: () => void) {
+    if (!disabled) flick.press(fn);
+  }
 
   function down(e: PointerEvent, key: string) {
     e.preventDefault();
@@ -95,7 +99,7 @@
   <button class="key fn" style="grid-area: 1 / 5" onpointerdown={backDown} onpointerup={backUp} onpointercancel={backUp} onpointerleave={backUp} aria-label="削除">
     <svg viewBox="0 0 24 24" width="24" height="24"><path d="M9 6h11v12H9l-6-6zM12.5 9.5l5 5M17.5 9.5l-5 5" /></svg>
   </button>
-  <button class="key confirm" style="grid-area: 2 / 5 / 5 / 6" disabled={disabled || !canConfirm} onpointerdown={tap(onconfirm)} aria-label="確定">確定</button>
+  <button class="key confirm" style="grid-area: 2 / 5 / 5 / 6" {disabled} onpointerdown={tap(onconfirm)} aria-label="確定">確定</button>
 </div>
 
 <style>
