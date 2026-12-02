@@ -8,6 +8,7 @@ describe('Gemini プロンプト', () => {
     expect(p).toContain('1ターン目: reading が 8〜14 文字');
     expect(p).toContain('5ターン目: reading が 25〜36 文字');
     expect(p).toContain('自傷');
+    expect(p).toContain('返信を急かす');
     expect(p).toContain('カタカナは打てない');
     expect(p).toContain('シーン2の状況: 飲み会');
     expect(p).toContain(`reply: ${SCENES[0]!.turns[0]!.reply}`);
