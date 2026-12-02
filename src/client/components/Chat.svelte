@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { ROUNDS } from '../../shared/constants';
-  import { cycleChar } from '../../shared/flick';
   import { sec } from '../lib/format';
+  import { Composer } from '../lib/composer.svelte';
   import type { ChatItem } from '../lib/session.svelte';
   import type { ChatSession } from '../lib/session.svelte';
   import { MultiSession } from '../lib/multi.svelte';
@@ -15,10 +15,11 @@
   let list: HTMLDivElement;
   let content: HTMLDivElement;
   let confirmLeave = $state(false);
+  let keyboard: FlickKeyboard | undefined = $state();
+  let field: HTMLDivElement | undefined = $state();
 
-  // 入力中の文字列とカーソル位置。OS のキーボードは使わず、アプリ内のフリックキーボードが直接ここを書き換える。
-  let text = $state('');
-  let caret = $state(0);
+  // 入力中の文字列・カーソル位置・確定済みの文字数。OS のキーボードは使わず、アプリ内のフリックキーボードが直接ここを書き換える。
+  const composer = new Composer();
 
   const group = $derived(session.kind === 'multi');
   const lastMeId = $derived(session.items.findLast((i) => i.kind === 'me')?.id);
@@ -39,34 +40,20 @@
   // ラウンド開始時に入力欄を空にする
   $effect(() => {
     session.roundSerial;
-    text = '';
-    caret = 0;
+    composer.clear();
   });
 
-  const insert = (c: string) => {
-    text = text.slice(0, caret) + c + text.slice(caret);
-    caret++;
-  };
-  const backspace = () => {
-    if (caret === 0) return;
-    text = text.slice(0, caret - 1) + text.slice(caret);
-    caret--;
-  };
-  /** 「゛゜小」: カーソルの直前の文字を、濁点・半濁点・小書きに切り替える */
-  const small = () => {
-    if (caret > 0) text = text.slice(0, caret - 1) + cycleChar(text[caret - 1]!) + text.slice(caret);
-  };
-  const clear = () => {
-    text = '';
-    caret = 0;
-  };
-  const left = () => (caret = Math.max(0, caret - 1));
-  const right = () => (caret = Math.min(text.length, caret + 1));
+  // 長文でも、キャレットが入力欄の表示範囲に入るようにする
+  $effect(() => {
+    composer.text;
+    composer.caret;
+    field?.querySelector('.caret')?.scrollIntoView({ block: 'nearest' });
+  });
 
   function send() {
-    if (!playing || !text) return;
-    const value = text;
-    clear();
+    if (!playing || !composer.text) return;
+    const value = composer.text;
+    composer.clear();
     void session.send(value);
   }
 
@@ -185,26 +172,43 @@
       </div>
     {/if}
 
-    <div class="field" class:idle={!playing} role="textbox" aria-readonly="true" aria-label="入力中のメッセージ">
-      {#if text}
-        <span>{text.slice(0, caret)}</span><i class="caret"></i><span>{text.slice(caret)}</span>
-      {:else if playing}
-        <i class="caret"></i><span class="ph">ひらがなで返信</span>
-      {:else}
-        <span class="wait"><i></i><i></i><i></i></span>
-      {/if}
+    <div class="compose">
+      <div class="field" bind:this={field} class:idle={!playing} role="textbox" aria-readonly="true" aria-label="入力中のメッセージ">
+        {#if composer.text}
+          {#each [...composer.text] as ch, i (i)}{#if i === composer.caret}<i class="caret"></i>{/if}<span class:pending={i >= composer.confirmed}>{ch}</span>{/each}{#if composer.caret === composer.text.length}<i class="caret"></i>{/if}
+        {:else if playing}
+          <i class="caret"></i><span class="ph">ひらがなで返信</span>
+        {:else}
+          <span class="wait"><i></i><i></i><i></i></span>
+        {/if}
+      </div>
+      <button
+        class="send"
+        class:empty={!composer.text}
+        disabled={!playing}
+        onpointerdown={(e) => {
+          e.preventDefault();
+          keyboard?.press(() => {
+            composer.confirm();
+            send();
+          });
+        }}
+        aria-label="送信"
+      >
+        <svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
+      </button>
     </div>
 
     <FlickKeyboard
+      bind:this={keyboard}
       disabled={!playing}
-      canSend={text.length > 0}
-      onchar={insert}
-      onsmall={small}
-      onback={backspace}
-      onclear={clear}
-      onleft={left}
-      onright={right}
-      onsend={send}
+      onchar={(c) => composer.insert(c)}
+      onsmall={() => composer.small()}
+      onback={() => composer.backspace()}
+      onclear={() => composer.clear()}
+      onleft={() => composer.left()}
+      onright={() => composer.right()}
+      onconfirm={() => composer.confirm()}
     />
   {/if}
 
@@ -312,9 +316,13 @@
   .suggest { flex: none; margin: 0 12px 8px; padding: 4px 0 4px 12px; border-left: 3px solid var(--accent); -webkit-user-select: none; user-select: none; animation: pop 240ms var(--ease); }
   .suggest p { margin: 0; font-size: var(--fs-lg); font-weight: 800; line-height: 1.4; overflow-wrap: anywhere; }
 
-  .field { flex: none; margin: 0 12px 8px; min-height: 48px; max-height: 96px; overflow-y: auto; padding: 12px 18px; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); font-size: var(--fs-lg); line-height: 1.4; overflow-wrap: anywhere; -webkit-user-select: none; user-select: none; transition: opacity 240ms var(--ease); }
+  .compose { flex: none; display: flex; align-items: flex-end; gap: 8px; margin: 0 12px 8px; }
+  .send { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--grad); color: #fff; transition: opacity 140ms var(--ease); }
+  .send.empty, .send:disabled { opacity: 0.35; }
+  .field { flex: 1; min-width: 0; min-height: 48px; max-height: 96px; overflow-y: auto; padding: 12px 18px; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); font-size: var(--fs-lg); line-height: 1.4; overflow-wrap: anywhere; -webkit-user-select: none; user-select: none; transition: opacity 240ms var(--ease); }
   .field:not(.idle) { border-color: var(--accent); }
   .field.idle { opacity: 0.5; }
+  .pending { text-decoration: underline; text-underline-offset: 3px; }
   .ph { color: var(--sub); }
   .caret { display: inline-block; width: 2px; height: 1.2em; margin: 0 1px; vertical-align: text-bottom; background: var(--accent); animation: caret 1s steps(1) infinite; }
   @keyframes caret { 50% { opacity: 0; } }
