@@ -1,0 +1,79 @@
+:root {
+  --bg: #000;
+  --fg: #f5f5f5;
+  --sub: #a8a8a8;
+  --line: #262626;
+  --bubble-them: #262626;
+  --surface: #121212;
+  --accent: #0095f6;
+  --danger: #ff4d5e;
+  --ok: #34c759;
+  --grad: linear-gradient(135deg, #8a3ab9 0%, #4c68d7 100%);
+  --key: #2a2a2e;
+  --key-fn: #19191c;
+  --fs-sm: 13px;
+  --fs-md: 16px;
+  --fs-lg: 20px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --app-h: 100dvh;
+  --app-top: 0px;
+  color-scheme: dark light;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #fff;
+    --fg: #111;
+    --sub: #737373;
+    --line: #dbdbdb;
+    --bubble-them: #efefef;
+    --surface: #fafafa;
+    --key: #fff;
+    --key-fn: #d3d5da;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+/* 実際に見えている範囲（アドレスバーの出入り等）にアプリを固定する */
+#app {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--app-top);
+  height: var(--app-h);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+svg { display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+input { font: inherit; color: inherit; }
+button:disabled { cursor: default; }
+
+.btn {
+  display: block;
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: var(--fs-md);
+  background: var(--bubble-them);
+  transition: transform 140ms var(--ease), opacity 140ms var(--ease);
+}
+.btn.primary { background: var(--grad); color: #fff; }
+.btn:disabled { opacity: 0.4; }
+.btn:active:not(:disabled) { transform: scale(0.98); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
