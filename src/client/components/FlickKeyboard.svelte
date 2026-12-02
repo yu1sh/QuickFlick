@@ -5,6 +5,8 @@
   interface Props {
     /** 打てない間（相手のメッセージを待っているとき）は、キーを無効にして見た目だけ残す */
     disabled?: boolean;
+    /** キーの四辺に、フリックで入る文字をうっすら出す */
+    hints: boolean;
     onchar: (c: string) => void;
     onsmall: () => void;
     onback: () => void;
@@ -13,7 +15,7 @@
     onright: () => void;
     onconfirm: () => void;
   }
-  let { disabled = false, onchar, onsmall, onback, onclear, onleft, onright, onconfirm }: Props = $props();
+  let { disabled = false, hints, onchar, onsmall, onback, onclear, onleft, onright, onconfirm }: Props = $props();
 
   /** [キー, 行, 列]。1列目と5列目は機能キー。 */
   const FLICK_POSITIONS: [string, number, number][] = [
@@ -80,17 +82,17 @@
       onpointercancel={(e) => flick.cancel(e.pointerId)}
     >
       {k}
-      {#if active?.key !== k}
-        <!-- 四隅ではなく四辺に、フリックで出る文字をうっすら置く -->
-        {#each FLICK_KEYS[k]!.slice(1) as ch, i (i)}
-          {#if ch}<span class="hint {DIR_NAMES[i + 1]}">{ch}</span>{/if}
-        {/each}
-      {:else}
+      {#if active?.key === k}
         <span class="pop">
           {#each FLICK_KEYS[k]! as ch, i (i)}
             {#if ch}<span class="cell {DIR_NAMES[i]}" class:hot={active.dir === i}>{ch}</span>{/if}
           {/each}
         </span>
+      {:else if hints}
+        <!-- 四隅ではなく四辺に、フリックで出る文字をうっすら置く -->
+        {#each FLICK_KEYS[k]!.slice(1) as ch, i (i)}
+          {#if ch}<span class="hint {DIR_NAMES[i + 1]}">{ch}</span>{/if}
+        {/each}
       {/if}
     </button>
   {/each}
