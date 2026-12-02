@@ -6,7 +6,7 @@
   import type { MultiSession } from './lib/multi.svelte';
   import type { ChatSession } from './lib/session.svelte';
   import { SoloSession } from './lib/solo.svelte';
-  import { loadName, saveName } from './lib/storage';
+  import { loadHints, loadName, saveHints, saveName } from './lib/storage';
 
   // 招待リンク（/?room=ABCD）から来たら、参加画面を開く
   const invite = new URLSearchParams(location.search).get('room')?.toUpperCase() ?? '';
@@ -15,8 +15,10 @@
   let screen = $state<'home' | 'multi' | 'chat'>(invite ? 'multi' : 'home');
   let session = $state.raw<ChatSession | null>(null);
   let name = $state(loadName());
+  let hints = $state(loadHints());
 
   $effect(() => saveName(name));
+  $effect(() => saveHints(hints));
 
   const open = (s: ChatSession) => {
     session = s;
@@ -43,9 +45,9 @@
 </script>
 
 {#if screen === 'home'}
-  <Home bind:name onsolo={playSolo} onmulti={() => (screen = 'multi')} />
+  <Home bind:name bind:hints onsolo={playSolo} onmulti={() => (screen = 'multi')} />
 {:else if screen === 'multi'}
   <MultiEntry {name} initialCode={invite} onjoined={(s: MultiSession) => open(s)} onback={() => (screen = 'home')} />
 {:else if session}
-  <Chat {session} onexit={exit} onrestart={restart} />
+  <Chat {session} {hints} onexit={exit} onrestart={restart} />
 {/if}

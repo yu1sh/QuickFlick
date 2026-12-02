@@ -10,7 +10,7 @@
   import FlickKeyboard from './FlickKeyboard.svelte';
   import Result from './Result.svelte';
 
-  let { session, onexit, onrestart }: { session: ChatSession; onexit: () => void; onrestart: () => void } = $props();
+  let { session, hints, onexit, onrestart }: { session: ChatSession; hints: boolean; onexit: () => void; onrestart: () => void } = $props();
 
   let list: HTMLDivElement;
   let content: HTMLDivElement;
@@ -202,6 +202,7 @@
     <FlickKeyboard
       bind:this={keyboard}
       disabled={!playing}
+      {hints}
       onchar={(c) => composer.insert(c)}
       onsmall={() => composer.small()}
       onback={() => composer.backspace()}
