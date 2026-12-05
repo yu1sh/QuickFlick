@@ -65,6 +65,18 @@ describe('FlickInput', () => {
   });
 });
 
+describe('FlickInput の指の位置', () => {
+  it('スライド中の指の位置を覚え、離したら消える', () => {
+    const flick = new FlickInput(() => {});
+    flick.down(1, 'か', 100, 100);
+    expect(flick.active).toMatchObject({ dir: 0, x: 100, y: 100 });
+    flick.move(1, 60.5, 104);
+    expect(flick.active).toMatchObject({ dir: 1, x: 60.5, y: 104 });
+    flick.up(1);
+    expect(flick.active).toBeNull();
+  });
+});
+
 describe('directionOf', () => {
   it('しきい値未満はタップ、超えたら大きく動いた軸の方向', () => {
     expect(directionOf(5, -5)).toBe(0);

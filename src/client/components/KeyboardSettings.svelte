@@ -44,6 +44,7 @@
       <span>キーの補助表示</span>
       <i class="track"></i>
     </button>
+    <p class="build">ビルド {__BUILD__}</p>
   </div>
 
   <div class="field" bind:this={field} role="textbox" aria-readonly="true" aria-label="試し打ち">
@@ -88,6 +89,8 @@
   .track::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--sub); transition: translate 140ms var(--ease), background-color 140ms var(--ease); }
   .switch[aria-checked='true'] .track { border-color: var(--accent); }
   .switch[aria-checked='true'] .track::after { translate: 16px 0; background: var(--accent); }
+
+  .build { margin: 8px 20px; font-size: var(--fs-sm); color: var(--sub); }
 
   .field { flex: none; min-height: 48px; max-height: 96px; overflow-y: auto; margin: 0 12px 8px; padding: 12px 18px; border: 1px solid var(--accent); border-radius: 24px; background: var(--surface); font-size: var(--fs-lg); line-height: 1.4; overflow-wrap: anywhere; -webkit-user-select: none; user-select: none; }
   .pending { text-decoration: underline; text-underline-offset: 3px; }
