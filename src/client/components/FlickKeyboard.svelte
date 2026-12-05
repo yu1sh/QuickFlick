@@ -63,6 +63,11 @@
     }
   }, KEYS);
   const active = $derived(flick.active);
+  // 打てなくなる・打てるようになる（ラウンドの切れ目）では、入力欄が外から空になるので、連打の続きをやめる
+  $effect(() => {
+    disabled;
+    tapper.reset();
+  });
 
   /** 押し中の文字を先に確定してから動かす。連打の続きも、ここで切れる */
   function run(fn: () => void) {
@@ -98,6 +103,7 @@
     e.preventDefault();
     if (disabled) return;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    backUp();
     backOrigin = { id: e.pointerId, x: e.clientX, y: e.clientY };
     run(onback);
     holdTimer = setTimeout(() => (repeatTimer = setInterval(onback, 70)), 400);
@@ -123,7 +129,7 @@
 {#snippet backKey(area: string)}
   <button class="key fn" style={area} onpointerdown={backDown} onpointermove={backMove} onpointerup={backUp} onpointercancel={backUp} aria-label="削除">
     <svg viewBox="0 0 24 24" width="24" height="24"><path d="M9 6h11v12H9l-6-6zM12.5 9.5l5 5M17.5 9.5l-5 5" /></svg>
-    {#if hints}<span class="hint left">全消</span>{/if}
+    {#if hints}<span class="hint clear">全消</span>{/if}
   </button>
 {/snippet}
 
@@ -235,6 +241,7 @@
   .hint.left { left: 5px; top: 50%; translate: 0 -50%; }
   .hint.right { right: 5px; top: 50%; translate: 0 -50%; }
   .hint.up { top: 4px; left: 50%; translate: -50% 0; }
+  .hint.clear { left: 5px; bottom: 4px; }
   .hint.down { bottom: 4px; left: 50%; translate: -50% 0; }
 
   /* フリック中の候補。押したキーを中心に、上下左右へ広げる */

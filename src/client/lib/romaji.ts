@@ -11,7 +11,7 @@ const entries: [string, string][] = [
   ['nn', 'ん'], ['wa', 'わ'], ['wo', 'を'], ['ya', 'や'], ['yu', 'ゆ'], ['yo', 'よ'],
   ['shi', 'し'], ['chi', 'ち'], ['tsu', 'つ'], ['fu', 'ふ'], ['ji', 'じ'],
   ['xya', 'ゃ'], ['xyu', 'ゅ'], ['xyo', 'ょ'], ['lya', 'ゃ'], ['lyu', 'ゅ'], ['lyo', 'ょ'],
-  ['xtu', 'っ'], ['ltu', 'っ'],
+  ['xtu', 'っ'], ['ltu', 'っ'], ['xtsu', 'っ'], ['ltsu', 'っ'],
 ];
 for (const [p, kana] of ROWS) [...kana].forEach((k, i) => entries.push([p + VOWELS[i], k]));
 // 拗音: きゃ・しゃ・ちゃ・じゃ など
@@ -34,7 +34,7 @@ export function romajiFeed(buf: string): { kana: string; rest: string } {
   let kana = '';
   let s = buf;
   while (s) {
-    const key = [3, 2, 1].map((n) => s.slice(0, n)).find((k) => ROMAJI.has(k));
+    const key = [4, 3, 2, 1].map((n) => s.slice(0, n)).find((k) => ROMAJI.has(k));
     if (key) {
       kana += ROMAJI.get(key);
       s = s.slice(key.length);

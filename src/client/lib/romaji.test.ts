@@ -28,6 +28,8 @@ describe('romajiFeed', () => {
     ['nka', 'んか'],
     ['konnnichiha', 'こんにちは'],
     ['xtu', 'っ'],
+    ['ltsu', 'っ'],
+    ['xtsu', 'っ'],
     ['la', 'ぁ'],
     ['wo', 'を'],
   ])('%s → %s', (roman, kana) => {
