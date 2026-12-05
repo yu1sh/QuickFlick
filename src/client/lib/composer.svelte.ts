@@ -10,7 +10,15 @@ export class Composer {
   caret = $state(0);
   confirmed = $state(0);
 
+  /** 打ちかけの「n」は、続きが来ないなら「ん」にする（にほn → にほん） */
+  #settleN() {
+    const head = this.text.slice(0, this.caret);
+    if (!/(?<![a-z])n$/.test(head)) return;
+    this.text = head.slice(0, -1) + 'ん' + this.text.slice(this.caret);
+  }
+
   insert(c: string) {
+    this.#settleN();
     if (this.caret < this.confirmed) this.confirmed = 0;
     this.text = this.text.slice(0, this.caret) + c + this.text.slice(this.caret);
     this.caret++;
@@ -57,6 +65,7 @@ export class Composer {
 
   /** 確定キー: 入力文章を確定する（送信はしない） */
   confirm() {
+    this.#settleN();
     this.confirmed = this.text.length;
   }
 }
