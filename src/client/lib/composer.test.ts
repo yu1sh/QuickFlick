@@ -101,4 +101,28 @@ describe('Composer', () => {
     expect(c.text).toBe('か');
     expect(c.confirmed).toBe(0);
   });
+
+  it('打ちかけの n は、確定すると ん になる', () => {
+    const c = new Composer();
+    for (const l of 'nihon') c.insertRoman(l);
+    expect(c.text).toBe('にほn');
+    c.confirm();
+    expect(c.text).toBe('にほん');
+    expect(c.confirmed).toBe(3);
+  });
+
+  it('打ちかけの n に、かな・記号が続いたら ん になる', () => {
+    const c = new Composer();
+    c.insertRoman('n');
+    c.insert('ー');
+    expect(c.text).toBe('んー');
+  });
+
+  it('n のあとに子音・母音が続くときは、ふつうに綴りになる', () => {
+    const c = new Composer();
+    for (const l of 'nana') c.insertRoman(l);
+    expect(c.text).toBe('なな');
+    c.confirm();
+    expect(c.text).toBe('なな');
+  });
 });
