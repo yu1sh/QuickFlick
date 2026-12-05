@@ -8,7 +8,7 @@ export interface Turn {
   message: string;
   /** 返信案。画面に出す。漢字・末尾の絵文字を含んでよい（カタカナは使わない）。 */
   reply: string;
-  /** 返信案の読み。プレイヤーが打つ文字列。ひらがなと ー、。？！のみ。 */
+  /** 返信案の読み。プレイヤーが打つ文字列。ひらがなと ー、？！のみ。replyの「。」は読みに含めない。 */
   reading: string;
 }
 
@@ -25,7 +25,7 @@ export const pickScene = (scenes: Scene[], rand: () => number = Math.random): Sc
 /**
  * 会話として使えるかを検査する。問題があれば理由、なければ null。
  * 読みの正しさ（漢字→読み）そのものは検査できないので、
- * 「replyの漢字以外の文字が、readingに同じ順で含まれる」ことで取り違えを弾く。
+ * 「replyの漢字と「。」以外の文字が、readingに同じ順で含まれる」ことで取り違えを弾く。
  */
 export function validateScene({ turns }: Scene): string | null {
   if (turns.length !== ROUNDS) return `ターン数が${ROUNDS}ではない: ${turns.length}`;
@@ -36,7 +36,7 @@ export function validateScene({ turns }: Scene): string | null {
     const plain = reply.replace(/\p{Extended_Pictographic}|️/gu, '');
     if (!/^[\p{Script=Han}ぁ-ゖー、。？！]+$/u.test(plain)) return `replyに使えない文字: ${reply}`;
     let at = 0;
-    for (const c of [...plain].filter((c) => !/\p{Script=Han}/u.test(c))) {
+    for (const c of [...plain].filter((c) => c !== '。' && !/\p{Script=Han}/u.test(c))) {
       at = reading.indexOf(c, at);
       if (at < 0) return `replyの「${c}」がreadingに対応していない: ${reply} / ${reading}`;
       at++;
