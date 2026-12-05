@@ -31,6 +31,7 @@ describe('scenes', () => {
     });
     expect(validateScene(withTurn(2, { reading: 'しごとのあとにともだちとごはんきてたべたよ' }))).toMatch(/対応していない/);
     expect(validateScene(withTurn(2, { reading: 'しごとのあとにともだちとごはんたべてきたよ。' }))).toMatch(/使えない文字/);
+    expect(validateScene(withTurn(0, { reply: 'ごめんね。' }))).toMatch(/replyに使えない文字/);
     expect(validateScene(withTurn(0, { reading: 'ABC' }))).toMatch(/使えない文字/);
     expect(validateScene(withTurn(0, { reading: 'ごめんね'.repeat(5) }))).toMatch(/難易度/);
     expect(validateScene({ turns: ok.turns.slice(1) })).toMatch(/ターン数/);
