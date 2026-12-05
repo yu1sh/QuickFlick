@@ -52,3 +52,6 @@ export function romajiFeed(buf: string): { kana: string; rest: string } {
   }
   return { kana, rest: s };
 }
+
+/** 綴りに使う英字。ここに無い英字（q・v）は、押してもかなにならない */
+export const ROMAJI_LETTERS: ReadonlySet<string> = new Set([...ROMAJI.keys()].join(''));

@@ -2,6 +2,7 @@
   import { FLICK_KEYS, TYPABLE, cycleChar } from '../../shared/flick';
   import { directionOf, FlickInput } from '../lib/flick-input.svelte';
   import { MultiTap, toDakuten, toHandakuten, toSmall } from '../lib/kana';
+  import { ROMAJI_LETTERS } from '../lib/romaji';
   import type { KeyboardMode } from '../lib/storage';
 
   interface Props {
@@ -34,9 +35,12 @@
     ['ま', 3, 2], ['や', 3, 3], ['ら', 3, 4],
     [MOD, 4, 2], ['わ', 4, 3], ['、', 4, 4],
   ];
-  /** ローマ字キーの段。q・v は打てるかなが無いので置かない */
+  /** ローマ字キーボードは 20 列のグリッド。1 キーは 2 列で、2 段目は半キー、3 段目は 1.5 キー内側から始まる */
   const PUNCT = ['、', '。', '？', '！'].filter((c) => TYPABLE.has(c));
-  const ROMAN_ROWS = [[...'wertyuiop', 'ー'], [...'asdfghjkl'], [...'zxcbnm', ...PUNCT]];
+  const ROW_1 = [...'qwertyuiop'];
+  const ROW_2 = [...'asdfghjkl'];
+  const ROW_3 = [...'zxcvbnm'];
+  const cell = (row: number, col: number, span: number) => `grid-area: ${row} / ${col} / auto / span ${span}`;
   const LEFT = 'M15 5l-7 7 7 7';
   const RIGHT = 'M9 5l7 7-7 7';
   const DIR_NAMES = ['center', 'left', 'up', 'right', 'down'];
@@ -46,6 +50,9 @@
   /** 全部入りは、かな（フリック・連打）とローマ字の 2 面をキーで切り替える */
   let allRoman = $state(false);
   const roman = $derived(mode === 'romaji' || (mode === 'all' && allRoman));
+  /** 最下段: [あ（全部入りのみ）] 、？！ ◀ ▶ 確定 */
+  const punctAt = $derived(mode === 'all' ? 4 : 1);
+  const arrowsAt = $derived(punctAt + PUNCT.length * 2);
 
   const tapper = new MultiTap();
   const flick = new FlickInput((c, key, dir) => {
@@ -133,28 +140,36 @@
   </button>
 {/snippet}
 
+{#snippet letter(ch: string, row: number, col: number)}
+  {#if ROMAJI_LETTERS.has(ch)}
+    <button class="key" style={cell(row, col, 2)} onpointerdown={tap(() => onroman(ch))}>{ch}</button>
+  {:else}
+    <!-- q・v は打てるかなが無い。位置だけ普通の QWERTY に合わせて、押しても何も起きない -->
+    <button class="key dead" style={cell(row, col, 2)} aria-disabled="true" tabindex="-1">{ch}</button>
+  {/if}
+{/snippet}
+
 {#snippet confirmKey(area: string)}
   <button class="key confirm" style={area} {disabled} onpointerdown={tap(onconfirm)} aria-label="確定">確定</button>
 {/snippet}
 
 <div class="kb" class:roman class:disabled oncontextmenu={(e) => e.preventDefault()} role="group" aria-label="キーボード">
   {#if roman}
-    {#each ROMAN_ROWS as row, r (r)}
-      <div class="row">
-        {#each row as ch (ch)}
-          <button class="key" onpointerdown={tap(() => (/[a-z]/.test(ch) ? onroman(ch) : onchar(ch)))}>{ch}</button>
-        {/each}
-      </div>
+    {#each ROW_1 as ch, i (ch)}{@render letter(ch, 1, 1 + i * 2)}{/each}
+    {#each ROW_2 as ch, i (ch)}{@render letter(ch, 2, 2 + i * 2)}{/each}
+    <button class="key" style={cell(3, 1, 3)} onpointerdown={tap(() => onchar('ー'))}>ー</button>
+    {#each ROW_3 as ch, i (ch)}{@render letter(ch, 3, 4 + i * 2)}{/each}
+    {@render backKey(cell(3, 18, 3))}
+
+    {#if mode === 'all'}
+      <button class="key fn" style={cell(4, 1, 3)} onpointerdown={tap(() => (allRoman = false))} aria-label="かなキーボードに切り替え">あ</button>
+    {/if}
+    {#each PUNCT as ch, i (ch)}
+      <button class="key" style={cell(4, punctAt + i * 2, 2)} onpointerdown={tap(() => onchar(ch))}>{ch}</button>
     {/each}
-    <div class="row">
-      {#if mode === 'all'}
-        <button class="key fn" onpointerdown={tap(() => (allRoman = false))} aria-label="かなキーボードに切り替え">あ</button>
-      {/if}
-      {@render arrowKey('', 'カーソルを左へ', onleft, LEFT)}
-      {@render arrowKey('', 'カーソルを右へ', onright, RIGHT)}
-      {@render confirmKey('flex: 2')}
-      {@render backKey('')}
-    </div>
+    {@render arrowKey(cell(4, arrowsAt, 2), 'カーソルを左へ', onleft, LEFT)}
+    {@render arrowKey(cell(4, arrowsAt + 2, 2), 'カーソルを右へ', onright, RIGHT)}
+    {@render confirmKey(`grid-area: 4 / ${arrowsAt + 4} / auto / 21`)}
   {:else}
     {#if mode === 'all'}
       <button class="key fn" style="grid-area: 1 / 1" onpointerdown={tap(() => (allRoman = true))} aria-label="ローマ字キーボードに切り替え">ABC</button>
@@ -265,8 +280,7 @@
   .mod .pop { translate: 0 -108%; }
   .mod .cell { font-size: 20px; }
 
-  /* ローマ字キーボード: 段ごとに横並び */
-  .kb.roman { grid-template-columns: 1fr; }
-  .row { display: flex; gap: 6px; }
-  .row .key { flex: 1; min-width: 0; }
+  /* ローマ字キーボード */
+  .kb.roman { grid-template-columns: repeat(20, 1fr); }
+  .key.dead { opacity: 0.35; }
 </style>
