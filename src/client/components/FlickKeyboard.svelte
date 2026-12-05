@@ -2,7 +2,6 @@
   import { FLICK_KEYS, TYPABLE, cycleChar } from '../../shared/flick';
   import { directionOf, FlickInput } from '../lib/flick-input.svelte';
   import { MultiTap, toDakuten, toHandakuten, toSmall } from '../lib/kana';
-  import { ROMAJI_LETTERS } from '../lib/romaji';
   import type { KeyboardMode } from '../lib/storage';
 
   interface Props {
@@ -35,7 +34,7 @@
     ['ま', 3, 2], ['や', 3, 3], ['ら', 3, 4],
     [MOD, 4, 2], ['わ', 4, 3], ['、', 4, 4],
   ];
-  /** ローマ字キーボードは 20 列のグリッド。1 キーは 2 列で、2 段目は半キー、3 段目は 1.5 キー内側から始まる（下の段ほど狭い） */
+  /** ローマ字キーボードは 20 列のグリッド。1 キーは 2 列で、2 段目は半キー、3 段目の文字は 1.5 キー内側から始まり、その両端に ー と削除を置く */
   const PUNCT = ['、', '。', '？', '！'].filter((c) => TYPABLE.has(c));
   const ROW_1 = [...'qwertyuiop'];
   const ROW_2 = [...'asdfghjkl'];
@@ -50,8 +49,10 @@
   /** 全部入りは、かな（フリック・連打）とローマ字の 2 面をキーで切り替える */
   let allRoman = $state(false);
   const roman = $derived(mode === 'romaji' || (mode === 'all' && allRoman));
-  /** 最下段（左から）: [あ（全部入りのみ）] ー 、？！ ◀ ▶ 削除 確定（残り全部）。列の位置は左の個数で決まる */
-  const bottomAt = $derived((mode === 'all' ? 3 : 1) + 2 * (1 + PUNCT.length));
+  /** 最下段（左から）: [あ（全部入りのみ）] 、？！ ◀ ▶ 確定（残り全部）。列の位置は左の個数で決まる */
+  const bottomAt = $derived((mode === 'all' ? 4 : 1) + 2 * PUNCT.length);
+  /** 補助表示（キーの四辺の小さい文字）は、フリックできるときだけ */
+  const showHints = $derived(hints && flickable);
 
   /** 押しているキー。スライド中の候補を、このキーの位置から出す */
   let pressedEl: HTMLElement | null = null;
@@ -167,12 +168,7 @@
 {/snippet}
 
 {#snippet letter(ch: string, row: number, col: number)}
-  {#if ROMAJI_LETTERS.has(ch)}
-    <button class="key" style={cell(row, col, 2)} onpointerdown={tap(() => onroman(ch))}>{ch}</button>
-  {:else}
-    <!-- q・v は打てるかなが無い。位置だけ普通の QWERTY に合わせて、押しても何も起きない -->
-    <button class="key dead" style={cell(row, col, 2)} aria-disabled="true" tabindex="-1">{ch}</button>
-  {/if}
+  <button class="key" style={cell(row, col, 2)} onpointerdown={tap(() => onroman(ch))}>{ch}</button>
 {/snippet}
 
 {#snippet confirmKey(area: string)}
@@ -183,18 +179,19 @@
   {#if roman}
     {#each ROW_1 as ch, i (ch)}{@render letter(ch, 1, 1 + i * 2)}{/each}
     {#each ROW_2 as ch, i (ch)}{@render letter(ch, 2, 2 + i * 2)}{/each}
+    <button class="key" style={cell(3, 1, 3)} onpointerdown={tap(() => onchar('ー'))}>ー</button>
     {#each ROW_3 as ch, i (ch)}{@render letter(ch, 3, 4 + i * 2)}{/each}
+    {@render backKey(cell(3, 18, 3))}
 
     {#if mode === 'all'}
-      <button class="key fn" style={cell(4, 1, 2)} onpointerdown={tap(() => (allRoman = false))} aria-label="かなキーボードに切り替え">あ</button>
+      <button class="key fn" style={cell(4, 1, 3)} onpointerdown={tap(() => (allRoman = false))} aria-label="かなキーボードに切り替え">あ</button>
     {/if}
-    {#each ['ー', ...PUNCT] as ch, i (ch)}
-      <button class="key" style={cell(4, (mode === 'all' ? 3 : 1) + i * 2, 2)} onpointerdown={tap(() => onchar(ch))}>{ch}</button>
+    {#each PUNCT as ch, i (ch)}
+      <button class="key" style={cell(4, (mode === 'all' ? 4 : 1) + i * 2, 2)} onpointerdown={tap(() => onchar(ch))}>{ch}</button>
     {/each}
     {@render arrowKey(cell(4, bottomAt, 2), 'カーソルを左へ', onleft, LEFT)}
     {@render arrowKey(cell(4, bottomAt + 2, 2), 'カーソルを右へ', onright, RIGHT)}
-    {@render backKey(cell(4, bottomAt + 4, 3))}
-    {@render confirmKey(`grid-area: 4 / ${bottomAt + 7} / auto / 21`)}
+    {@render confirmKey(`grid-area: 4 / ${bottomAt + 4} / auto / 21`)}
   {:else}
     {#if mode === 'all'}
       <button class="key fn" style="grid-area: 1 / 1" onpointerdown={tap(() => (allRoman = true))} aria-label="ローマ字キーボードに切り替え">ABC</button>
@@ -216,17 +213,9 @@
         onpointerup={(e) => flick.up(e.pointerId)}
         onpointercancel={(e) => flick.cancel(e.pointerId)}
       >
-        {k}
-        {#if active?.key === k && flickable}
-          <!-- 動かすまでは、全方向の候補を押したキーの周りに出す。スライドしたら、その方向の 1 つだけを別に出す（下のバブル） -->
-          {#if active.dir === 0}
-            <span class="pop">
-              {#each KEYS[k]! as ch, i (i)}
-                {#if ch}<span class="cell {DIR_NAMES[i]}">{ch}</span>{/if}
-              {/each}
-            </span>
-          {/if}
-        {:else if hints && flickable}
+        <!-- 補助表示がオンのとき、「゛゜小」の中央は空にする（方向ごとの文字を四辺に分けて置くため） -->
+        {#if !(k === MOD && showHints)}{k}{/if}
+        {#if showHints}
           <!-- 四隅ではなく四辺に、フリックで出る文字をうっすら置く -->
           {#each KEYS[k]!.slice(1) as ch, i (i)}
             {#if ch}<span class="hint {DIR_NAMES[i + 1]}">{ch}</span>{/if}
@@ -280,41 +269,21 @@
   .key.confirm { padding-inline: 0; white-space: nowrap; background: var(--grad); color: #fff; box-shadow: none; transition: opacity 140ms var(--ease); }
   .key.confirm:disabled { opacity: 0.35; }
   .key.pressed { z-index: 5; }
-  .key:active:not(.confirm):not(.pressed) { background: var(--line); }
+  .key:active:not(.confirm), .key.pressed:not(.confirm) { background: var(--line); }
 
   /* フリックで出る文字のヒント。タップする文字より小さく、薄く */
   .hint { position: absolute; font-size: 10px; font-weight: 500; line-height: 1; color: var(--sub); opacity: 0.8; pointer-events: none; }
   .hint.left { left: 5px; top: 50%; translate: 0 -50%; }
   .hint.right { right: 5px; top: 50%; translate: 0 -50%; }
   .hint.up { top: 4px; left: 50%; translate: -50% 0; }
+  /* 「゛゜小」は、文字が小さくて見分けにくいので大きめに */
+  .mod .hint { font-size: 20px; font-weight: 600; opacity: 1; }
   .hint.clear { left: 5px; bottom: 4px; }
   .hint.down { bottom: 4px; left: 50%; translate: -50% 0; }
 
-  /* フリック中の候補。押したキーを中心に、上下左右へ広げる */
-  .pop { position: absolute; inset: 0; pointer-events: none; }
-  .cell {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    border-radius: 10px;
-    background: var(--key);
-    box-shadow: 0 2px 10px rgb(0 0 0 / 0.4);
-    font-size: 24px;
-  }
-  .cell.center { z-index: 1; }
-  .cell.left { transform: translateX(-108%); }
-  .cell.right { transform: translateX(108%); }
-  .cell.up { transform: translateY(-108%); }
-  .cell.down { transform: translateY(108%); }
-
   /* スライド中の候補。指の先に大きく出し、画面の外に出ない */
-  .bubble { position: fixed; z-index: 10; display: grid; place-items: center; border-radius: 18px; background: var(--key); box-shadow: 0 4px 16px rgb(0 0 0 / 0.4); font-size: 36px; font-weight: 600; pointer-events: none; }
-  /* 最下段の「゛゜小」は、下の候補が画面の外に出るので、候補をひとつ上にずらして、下の候補をキーの位置に出す */
-  .mod .pop { translate: 0 -108%; }
-  .mod .cell { font-size: 20px; }
+  .bubble { position: fixed; z-index: 10; display: grid; place-items: center; border-radius: 18px; border: 1.5px solid var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--key)); color: var(--fg); box-shadow: 0 4px 16px rgb(0 0 0 / 0.4); font-size: 36px; font-weight: 600; pointer-events: none; }
 
   /* ローマ字キーボード */
   .kb.roman { grid-template-columns: repeat(20, 1fr); }
-  .key.dead { opacity: 0.35; }
 </style>

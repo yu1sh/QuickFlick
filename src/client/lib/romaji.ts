@@ -38,7 +38,7 @@ export function romajiFeed(buf: string): { kana: string; rest: string } {
     if (key) {
       kana += ROMAJI.get(key);
       s = s.slice(key.length);
-    } else if (s[0] === s[1] && /[^aiueon]/.test(s[0]!)) {
+    } else if (s[0] === s[1] && /[^aiueon]/.test(s[0]!) && PREFIXES.has(s[0]!)) {
       kana += 'っ';
       s = s.slice(1);
     } else if (s[0] === 'n' && s.length > 1 && !'aiueoyn'.includes(s[1]!)) {
@@ -47,11 +47,9 @@ export function romajiFeed(buf: string): { kana: string; rest: string } {
     } else if (PREFIXES.has(s)) {
       break;
     } else {
-      s = s.slice(1); // 打てない綴りは捨てる
+      kana += s[0]; // かなにならない英字（q・v など）は、そのまま残す。削除で消せる
+      s = s.slice(1);
     }
   }
   return { kana, rest: s };
 }
-
-/** 綴りに使う英字。ここに無い英字（q・v）は、押してもかなにならない */
-export const ROMAJI_LETTERS: ReadonlySet<string> = new Set([...ROMAJI.keys()].join(''));

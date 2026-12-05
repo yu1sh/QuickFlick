@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TYPABLE } from '../../shared/flick';
-import { ROMAJI, ROMAJI_LETTERS, romajiFeed } from './romaji';
+import { ROMAJI, romajiFeed } from './romaji';
 
 /** 1 文字ずつ打って、入力欄に残る文字列を返す */
 function typeRoman(s: string): string {
@@ -42,9 +42,12 @@ describe('romajiFeed', () => {
     expect(romajiFeed('kk')).toEqual({ kana: 'っ', rest: 'k' });
   });
 
-  it('打てない綴りは捨てる', () => {
-    expect(romajiFeed('q')).toEqual({ kana: '', rest: '' });
-    expect(romajiFeed('vu')).toEqual({ kana: 'う', rest: '' });
+  it('かなにならない英字は、そのまま残る', () => {
+    expect(romajiFeed('q')).toEqual({ kana: 'q', rest: '' });
+    expect(romajiFeed('qa')).toEqual({ kana: 'qあ', rest: '' });
+    expect(romajiFeed('vu')).toEqual({ kana: 'vう', rest: '' });
+    expect(romajiFeed('kq')).toEqual({ kana: 'kq', rest: '' });
+    expect(romajiFeed('qq')).toEqual({ kana: 'qq', rest: '' });
   });
 
   it('キーボードで打てない文字（ゔ など）は出さない', () => {
@@ -55,10 +58,5 @@ describe('romajiFeed', () => {
     const reachable = new Set([...ROMAJI.values()].flatMap((v) => [...v]));
     const missing = [...TYPABLE].filter((c) => /[ぁ-ん]/.test(c) && !reachable.has(c));
     expect(missing).toEqual([]);
-  });
-
-  it('綴りに使わない英字は q と v だけ', () => {
-    const unused = [...'abcdefghijklmnopqrstuvwxyz'].filter((c) => !ROMAJI_LETTERS.has(c));
-    expect(unused).toEqual(['q', 'v']);
   });
 });
