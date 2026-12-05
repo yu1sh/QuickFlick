@@ -29,7 +29,8 @@ describe('scenes', () => {
     const withTurn = (i: number, patch: Partial<Scene['turns'][number]>): Scene => ({
       turns: ok.turns.map((t, j) => (j === i ? { ...t, ...patch } : t)),
     });
-    expect(validateScene(withTurn(2, { reading: 'しごとのあとにともだちとごはんきてたべたよ。' }))).toMatch(/対応していない/);
+    expect(validateScene(withTurn(2, { reading: 'しごとのあとにともだちとごはんきてたべたよ' }))).toMatch(/対応していない/);
+    expect(validateScene(withTurn(2, { reading: 'しごとのあとにともだちとごはんたべてきたよ。' }))).toMatch(/使えない文字/);
     expect(validateScene(withTurn(0, { reading: 'ABC' }))).toMatch(/使えない文字/);
     expect(validateScene(withTurn(0, { reading: 'ごめんね'.repeat(5) }))).toMatch(/難易度/);
     expect(validateScene({ turns: ok.turns.slice(1) })).toMatch(/ターン数/);
@@ -42,10 +43,10 @@ describe('フリックキーボード', () => {
     expect(cycleChar('ん')).toBe('ん');
   });
 
-  it('打てる文字は、ひらがなと ー、。？！ だけ', () => {
-    expect([...TYPABLE].every((c) => /[ぁ-んー、。？！]/.test(c))).toBe(true);
-    for (const c of 'ぱっゃがづ、。？！をんー') expect(TYPABLE.has(c)).toBe(true);
-    for (const c of 'ア?!ゔ') expect(TYPABLE.has(c)).toBe(false);
+  it('打てる文字は、ひらがなと ー、？！ だけ', () => {
+    expect([...TYPABLE].every((c) => /[ぁ-んー、？！]/.test(c))).toBe(true);
+    for (const c of 'ぱっゃがづ、？！をんー') expect(TYPABLE.has(c)).toBe(true);
+    for (const c of 'ア?!ゔ。') expect(TYPABLE.has(c)).toBe(false);
     expect(READING_PATTERN.test('ごめんね、ねてた！')).toBe(true);
     expect(READING_PATTERN.test('スタンプ')).toBe(false);
     expect(READING_PATTERN.test('おーい')).toBe(true);
