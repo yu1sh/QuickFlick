@@ -3,7 +3,7 @@ import { FLICK_KEYS } from '../../shared/flick';
 /** この距離（px）以上ドラッグしたら、その方向のフリックとみなす */
 const THRESHOLD = 22;
 
-function directionOf(dx: number, dy: number): number {
+export function directionOf(dx: number, dy: number): number {
   if (Math.hypot(dx, dy) < THRESHOLD) return 0;
   return Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : 3) : dy < 0 ? 2 : 4;
 }
@@ -16,10 +16,13 @@ export class FlickInput {
   active = $state<{ key: string; dir: number } | null>(null);
   #pointerId = -1;
   #origin = { x: 0, y: 0 };
-  #onchar: (c: string) => void;
+  #onchar: (c: string, key: string, dir: number) => void;
+  #keys: Record<string, readonly string[]>;
 
-  constructor(onchar: (c: string) => void) {
+  /** keys は押せるキーごとの [タップ, 左, 上, 右, 下] */
+  constructor(onchar: (c: string, key: string, dir: number) => void, keys: Record<string, readonly string[]> = FLICK_KEYS) {
     this.#onchar = onchar;
+    this.#keys = keys;
   }
 
   down(pointerId: number, key: string, x: number, y: number) {
@@ -47,9 +50,10 @@ export class FlickInput {
   /** 押し中の文字キーを確定する */
   commit() {
     if (!this.active) return;
-    const c = FLICK_KEYS[this.active.key]![this.active.dir];
+    const { key, dir } = this.active;
+    const c = this.#keys[key]![dir];
     this.active = null;
-    if (c) this.#onchar(c);
+    if (c) this.#onchar(c, key, dir);
   }
 
   /** 機能キー（゛゜小・削除など）の押下。押し中の文字を先に確定してから動かす */

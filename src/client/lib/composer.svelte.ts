@@ -1,4 +1,4 @@
-import { cycleChar } from '../../shared/flick';
+import { romajiFeed } from './romaji';
 
 /**
  * 入力欄の状態。日本語 IME の「未確定」を再現する。
@@ -23,11 +23,21 @@ export class Composer {
     this.caret--;
   }
 
-  /** 「゛゜小」: カーソルの直前の文字を、濁点・半濁点・小書きに切り替える */
-  small() {
+  /** 「゛゜小」・連打: カーソルの直前の文字を、別の文字に置き換える */
+  transform(fn: (c: string) => string) {
     if (this.caret === 0) return;
     if (this.caret <= this.confirmed) this.confirmed = 0;
-    this.text = this.text.slice(0, this.caret - 1) + cycleChar(this.text[this.caret - 1]!) + this.text.slice(this.caret);
+    this.text = this.text.slice(0, this.caret - 1) + fn(this.text[this.caret - 1]!) + this.text.slice(this.caret);
+  }
+
+  /** ローマ字キー: カーソル直前の打ちかけの綴りに続けて、できるところまでかなにする */
+  insertRoman(letter: string) {
+    const pending = /[a-z]*$/.exec(this.text.slice(0, this.caret))![0];
+    const { kana, rest } = romajiFeed(pending + letter);
+    const start = this.caret - pending.length;
+    if (start < this.confirmed) this.confirmed = 0;
+    this.text = this.text.slice(0, start) + kana + rest + this.text.slice(this.caret);
+    this.caret = start + kana.length + rest.length;
   }
 
   /** 全消。未確定・確定の両方を消す */

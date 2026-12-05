@@ -5,7 +5,7 @@
   import { loadRecord } from '../lib/storage';
   import Avatar from './Avatar.svelte';
 
-  let { name = $bindable(), hints = $bindable(), onsolo, onmulti }: { name: string; hints: boolean; onsolo: (c: Character) => void; onmulti: () => void } = $props();
+  let { name = $bindable(), onsolo, onmulti, onsettings }: { name: string; onsolo: (c: Character) => void; onmulti: () => void; onsettings: () => void } = $props();
   const best = loadRecord();
 </script>
 
@@ -45,9 +45,9 @@
     </li>
   </ul>
 
-  <button class="hints" role="switch" aria-checked={hints} onclick={() => (hints = !hints)}>
-    <span>キーの補助表示</span>
-    <i class="track"></i>
+  <button class="settings" onclick={onsettings}>
+    <span>キーボード設定</span>
+    <svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 5l7 7-7 7" /></svg>
   </button>
 
   <label class="me">
@@ -77,11 +77,7 @@
   .group :global(.avatar:last-child) { right: -4px; bottom: -4px; }
   .plus { flex: none; color: var(--sub); }
 
-  .hints { flex: none; display: flex; align-items: center; justify-content: space-between; margin: 0 20px 8px; padding: 4px 14px; font-size: var(--fs-sm); font-weight: 600; color: var(--sub); }
-  .track { position: relative; width: 36px; height: 20px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); transition: background-color 140ms var(--ease); }
-  .track::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--sub); transition: translate 140ms var(--ease), background-color 140ms var(--ease); }
-  .hints[aria-checked='true'] .track { border-color: var(--accent); }
-  .hints[aria-checked='true'] .track::after { translate: 16px 0; background: var(--accent); }
+  .settings { flex: none; display: flex; align-items: center; justify-content: space-between; margin: 0 20px 8px; padding: 4px 14px; font-size: var(--fs-sm); font-weight: 600; color: var(--sub); }
 
   .me { flex: none; display: flex; align-items: center; gap: 12px; margin: 0 20px 12px; padding: 8px 14px 8px 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--sub); }
   .me:focus-within { border-color: var(--accent); }
