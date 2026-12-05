@@ -44,7 +44,7 @@
       <span>キーの補助表示</span>
       <i class="track"></i>
     </button>
-    <p class="build">ビルド {__BUILD__}</p>
+    <p class="build">ビルド {__BUILD__}（JST）</p>
   </div>
 
   <div class="field" bind:this={field} role="textbox" aria-readonly="true" aria-label="試し打ち">

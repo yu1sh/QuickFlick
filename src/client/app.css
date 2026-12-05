@@ -35,6 +35,8 @@
 *, *::before, *::after { box-sizing: border-box; }
 html, body {
   margin: 0;
+  /* ピンチ・ダブルタップで拡大させない。manipulation はピンチ拡大を許すので、pan だけにする（キーボードのキーは、さらに none） */
+  touch-action: pan-x pan-y;
   height: 100%;
   overflow: hidden;
   overscroll-behavior: none;

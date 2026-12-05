@@ -125,4 +125,17 @@ describe('Composer', () => {
     c.confirm();
     expect(c.text).toBe('なな');
   });
+
+  it('q・v はかなにならず、英字のまま入力欄に残り、削除で消せる', () => {
+    const c = new Composer();
+    c.insertRoman('q');
+    c.insertRoman('a');
+    expect(c.text).toBe('qあ');
+    c.backspace();
+    c.backspace();
+    expect(c.text).toBe('');
+    c.insertRoman('v');
+    expect(c.text).toBe('v');
+    expect(c.caret).toBe(1);
+  });
 });
