@@ -35,7 +35,7 @@
     ['ま', 3, 2], ['や', 3, 3], ['ら', 3, 4],
     [MOD, 4, 2], ['わ', 4, 3], ['、', 4, 4],
   ];
-  /** ローマ字キーボードは 20 列のグリッド。1 キーは 2 列で、2 段目は半キー、3 段目は 1.5 キー内側から始まる */
+  /** ローマ字キーボードは 20 列のグリッド。1 キーは 2 列で、2 段目は半キー、3 段目は 1.5 キー内側から始まる（下の段ほど狭い） */
   const PUNCT = ['、', '。', '？', '！'].filter((c) => TYPABLE.has(c));
   const ROW_1 = [...'qwertyuiop'];
   const ROW_2 = [...'asdfghjkl'];
@@ -50,9 +50,34 @@
   /** 全部入りは、かな（フリック・連打）とローマ字の 2 面をキーで切り替える */
   let allRoman = $state(false);
   const roman = $derived(mode === 'romaji' || (mode === 'all' && allRoman));
-  /** 最下段: [あ（全部入りのみ）] 、？！ ◀ ▶ 確定 */
-  const punctAt = $derived(mode === 'all' ? 4 : 1);
-  const arrowsAt = $derived(punctAt + PUNCT.length * 2);
+  /** 最下段（左から）: [あ（全部入りのみ）] ー 、？！ ◀ ▶ 削除 確定（残り全部）。列の位置は左の個数で決まる */
+  const bottomAt = $derived((mode === 'all' ? 3 : 1) + 2 * (1 + PUNCT.length));
+
+  /** 押しているキー。スライド中の候補を、このキーの位置から出す */
+  let pressedEl: HTMLElement | null = null;
+  const BUBBLE = 72;
+  /**
+   * スライドした方向の候補を、指の少し先に大きく出す。キーから離れた固定の位置を最低限とし、
+   * 指がそれより先まで動いたら、指の先を追う（指で隠れない）。位置は画面の中に収め、
+   * 最下段の下スライドは、画面の外に出るので上に出す。
+   */
+  function bubbleStyle({ dir, x: fx, y: fy }: { dir: number; x: number; y: number }): string {
+    const r = pressedEl!.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    const vh = window.innerHeight;
+    const AHEAD = BUBBLE / 2 + 28;
+    let x = r.x + r.width / 2;
+    let y = r.y + r.height / 2;
+    if (dir === 1) x = Math.min(x - 96, fx - AHEAD);
+    else if (dir === 3) x = Math.max(x + 96, fx + AHEAD);
+    else if (dir === 2) y = Math.min(y - 90, fy - AHEAD);
+    else y = y + 90 + BUBBLE / 2 > vh ? y - 90 : Math.max(y + 90, fy + AHEAD);
+    const place = (cx: number, cy: number) => [Math.min(Math.max(cx - BUBBLE / 2, 4), vw - BUBBLE - 4), Math.min(Math.max(cy - BUBBLE / 2, 4), vh - BUBBLE - 4)] as const;
+    let [left, top] = place(x, y);
+    // 画面の端に押し戻されて指に重なるときは、指の真上に出す
+    if (Math.hypot(Math.max(left - fx, 0, fx - (left + BUBBLE)), Math.max(top - fy, 0, fy - (top + BUBBLE))) < 14) [left, top] = place(fx, fy - AHEAD);
+    return `left: ${left}px; top: ${top}px; width: ${BUBBLE}px; height: ${BUBBLE}px`;
+  }
 
   const tapper = new MultiTap();
   const flick = new FlickInput((c, key, dir) => {
@@ -92,7 +117,8 @@
   function down(e: PointerEvent, key: string) {
     e.preventDefault();
     if (disabled) return;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    pressedEl = e.currentTarget as HTMLElement;
+    pressedEl.setPointerCapture(e.pointerId);
     flick.down(e.pointerId, key, e.clientX, e.clientY);
   }
 
@@ -157,19 +183,18 @@
   {#if roman}
     {#each ROW_1 as ch, i (ch)}{@render letter(ch, 1, 1 + i * 2)}{/each}
     {#each ROW_2 as ch, i (ch)}{@render letter(ch, 2, 2 + i * 2)}{/each}
-    <button class="key" style={cell(3, 1, 3)} onpointerdown={tap(() => onchar('ー'))}>ー</button>
     {#each ROW_3 as ch, i (ch)}{@render letter(ch, 3, 4 + i * 2)}{/each}
-    {@render backKey(cell(3, 18, 3))}
 
     {#if mode === 'all'}
-      <button class="key fn" style={cell(4, 1, 3)} onpointerdown={tap(() => (allRoman = false))} aria-label="かなキーボードに切り替え">あ</button>
+      <button class="key fn" style={cell(4, 1, 2)} onpointerdown={tap(() => (allRoman = false))} aria-label="かなキーボードに切り替え">あ</button>
     {/if}
-    {#each PUNCT as ch, i (ch)}
-      <button class="key" style={cell(4, punctAt + i * 2, 2)} onpointerdown={tap(() => onchar(ch))}>{ch}</button>
+    {#each ['ー', ...PUNCT] as ch, i (ch)}
+      <button class="key" style={cell(4, (mode === 'all' ? 3 : 1) + i * 2, 2)} onpointerdown={tap(() => onchar(ch))}>{ch}</button>
     {/each}
-    {@render arrowKey(cell(4, arrowsAt, 2), 'カーソルを左へ', onleft, LEFT)}
-    {@render arrowKey(cell(4, arrowsAt + 2, 2), 'カーソルを右へ', onright, RIGHT)}
-    {@render confirmKey(`grid-area: 4 / ${arrowsAt + 4} / auto / 21`)}
+    {@render arrowKey(cell(4, bottomAt, 2), 'カーソルを左へ', onleft, LEFT)}
+    {@render arrowKey(cell(4, bottomAt + 2, 2), 'カーソルを右へ', onright, RIGHT)}
+    {@render backKey(cell(4, bottomAt + 4, 3))}
+    {@render confirmKey(`grid-area: 4 / ${bottomAt + 7} / auto / 21`)}
   {:else}
     {#if mode === 'all'}
       <button class="key fn" style="grid-area: 1 / 1" onpointerdown={tap(() => (allRoman = true))} aria-label="ローマ字キーボードに切り替え">ABC</button>
@@ -193,12 +218,14 @@
       >
         {k}
         {#if active?.key === k && flickable}
-          <!-- スライドしたら、その方向の候補だけを残す -->
-          <span class="pop">
-            {#each KEYS[k]! as ch, i (i)}
-              {#if ch && (active.dir === 0 || active.dir === i)}<span class="cell {DIR_NAMES[i]}">{ch}</span>{/if}
-            {/each}
-          </span>
+          <!-- 動かすまでは、全方向の候補を押したキーの周りに出す。スライドしたら、その方向の 1 つだけを別に出す（下のバブル） -->
+          {#if active.dir === 0}
+            <span class="pop">
+              {#each KEYS[k]! as ch, i (i)}
+                {#if ch}<span class="cell {DIR_NAMES[i]}">{ch}</span>{/if}
+              {/each}
+            </span>
+          {/if}
         {:else if hints && flickable}
           <!-- 四隅ではなく四辺に、フリックで出る文字をうっすら置く -->
           {#each KEYS[k]!.slice(1) as ch, i (i)}
@@ -210,6 +237,10 @@
 
     {@render backKey('grid-area: 1 / 5')}
     {@render confirmKey('grid-area: 2 / 5 / 5 / 6')}
+  {/if}
+
+  {#if active && active.dir !== 0 && flickable && KEYS[active.key]![active.dir]}
+    <span class="bubble" style={bubbleStyle(active)}>{KEYS[active.key]![active.dir]}</span>
   {/if}
 </div>
 
@@ -246,7 +277,7 @@
     transition: background-color 140ms var(--ease);
   }
   .key.fn { background: var(--key-fn); font-size: var(--fs-sm); color: var(--sub); }
-  .key.confirm { background: var(--grad); color: #fff; box-shadow: none; transition: opacity 140ms var(--ease); }
+  .key.confirm { padding-inline: 0; white-space: nowrap; background: var(--grad); color: #fff; box-shadow: none; transition: opacity 140ms var(--ease); }
   .key.confirm:disabled { opacity: 0.35; }
   .key.pressed { z-index: 5; }
   .key:active:not(.confirm):not(.pressed) { background: var(--line); }
@@ -276,6 +307,9 @@
   .cell.right { transform: translateX(108%); }
   .cell.up { transform: translateY(-108%); }
   .cell.down { transform: translateY(108%); }
+
+  /* スライド中の候補。指の先に大きく出し、画面の外に出ない */
+  .bubble { position: fixed; z-index: 10; display: grid; place-items: center; border-radius: 18px; background: var(--key); box-shadow: 0 4px 16px rgb(0 0 0 / 0.4); font-size: 36px; font-weight: 600; pointer-events: none; }
   /* 最下段の「゛゜小」は、下の候補が画面の外に出るので、候補をひとつ上にずらして、下の候補をキーの位置に出す */
   .mod .pop { translate: 0 -108%; }
   .mod .cell { font-size: 20px; }
