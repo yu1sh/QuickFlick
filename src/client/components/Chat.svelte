@@ -9,8 +9,9 @@
   import Avatar from './Avatar.svelte';
   import FlickKeyboard from './FlickKeyboard.svelte';
   import Result from './Result.svelte';
+  import type { KeyboardMode } from '../lib/storage';
 
-  let { session, hints, onexit, onrestart }: { session: ChatSession; hints: boolean; onexit: () => void; onrestart: () => void } = $props();
+  let { session, mode, hints, onexit, onrestart }: { session: ChatSession; mode: KeyboardMode; hints: boolean; onexit: () => void; onrestart: () => void } = $props();
 
   let list: HTMLDivElement;
   let content: HTMLDivElement;
@@ -202,9 +203,11 @@
     <FlickKeyboard
       bind:this={keyboard}
       disabled={!playing}
+      {mode}
       {hints}
       onchar={(c) => composer.insert(c)}
-      onsmall={() => composer.small()}
+      ontransform={(fn) => composer.transform(fn)}
+      onroman={(l) => composer.insertRoman(l)}
       onback={() => composer.backspace()}
       onclear={() => composer.clear()}
       onleft={() => composer.left()}

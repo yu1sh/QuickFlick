@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FlickInput } from './flick-input.svelte';
+import { directionOf, FlickInput } from './flick-input.svelte';
 
 function setup() {
   const log: string[] = [];
@@ -53,5 +53,24 @@ describe('FlickInput', () => {
     flick.move(1, 0, 100);
     flick.up(2);
     expect(log).toEqual(['か', 'さ']);
+  });
+
+  it('押したキーと方向も、文字といっしょに渡される', () => {
+    const calls: [string, string, number][] = [];
+    const flick = new FlickInput((c, key, dir) => calls.push([c, key, dir]), { か: ['か', 'き', 'く', 'け', 'こ'] });
+    flick.down(1, 'か', 100, 100);
+    flick.move(1, 100, 70);
+    flick.up(1);
+    expect(calls).toEqual([['く', 'か', 2]]);
+  });
+});
+
+describe('directionOf', () => {
+  it('しきい値未満はタップ、超えたら大きく動いた軸の方向', () => {
+    expect(directionOf(5, -5)).toBe(0);
+    expect(directionOf(-30, 5)).toBe(1);
+    expect(directionOf(5, -30)).toBe(2);
+    expect(directionOf(30, 5)).toBe(3);
+    expect(directionOf(5, 30)).toBe(4);
   });
 });

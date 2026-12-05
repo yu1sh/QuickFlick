@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { cycleChar } from '../../shared/flick';
 import { Composer } from './composer.svelte';
 
 const type = (c: Composer, s: string) => [...s].forEach((ch) => c.insert(ch));
@@ -45,7 +46,7 @@ describe('Composer', () => {
 
     c.confirm();
     c.left();
-    c.small();
+    c.transform(cycleChar);
     expect(c.text).toBe('ぁうい');
     expect(c.confirmed).toBe(0);
   });
@@ -72,5 +73,32 @@ describe('Composer', () => {
     expect([c.text, c.confirmed]).toEqual(['こ', 0]);
     c.clear();
     expect([c.text, c.confirmed]).toEqual(['', 0]);
+  });
+
+  it('ローマ字は、打ちかけの綴りがかなに変わるまで入力欄に残る', () => {
+    const c = new Composer();
+    c.insertRoman('k');
+    expect(c.text).toBe('k');
+    c.insertRoman('a');
+    expect(c.text).toBe('か');
+    expect(c.caret).toBe(1);
+  });
+
+  it('ローマ字は、カーソルより前の綴りだけを使う', () => {
+    const c = new Composer();
+    type(c, 'あk');
+    c.left();
+    c.insertRoman('i');
+    expect(c.text).toBe('あいk');
+    expect(c.caret).toBe(2);
+  });
+
+  it('確定済みの綴りを書き換えたら、全体が未確定に戻る', () => {
+    const c = new Composer();
+    c.insertRoman('k');
+    c.confirm();
+    c.insertRoman('a');
+    expect(c.text).toBe('か');
+    expect(c.confirmed).toBe(0);
   });
 });
